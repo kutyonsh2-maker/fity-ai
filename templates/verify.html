@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fity AI — Подтверждение</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.code-inputs{display:flex;gap:10px;justify-content:center;margin:20px 0}
+.code-inputs input{width:52px;height:58px;text-align:center;font-size:1.5rem;font-weight:700;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:#fff;font-family:'Inter',sans-serif;outline:none;transition:.3s}
+.code-inputs input:focus{border-color:#7c6cf0;box-shadow:0 0 0 3px rgba(124,108,240,.1)}
+.resend{margin-top:16px;font-size:.85rem;color:#555}
+.resend a{color:#a78bfa;cursor:pointer}
+.resend a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="auth-wrap">
+<div class="auth-card">
+<div class="panel">
+  <h1>Код подтверждения</h1>
+  <p class="subtitle">Введите 6-значный код с почты</p>
+  <div class="code-inputs">
+    <input type="text" maxlength="1" id="c1" autofocus oninput="nextC(this,1)" onkeydown="prevC(event,1)">
+    <input type="text" maxlength="1" id="c2" oninput="nextC(this,2)" onkeydown="prevC(event,2)">
+    <input type="text" maxlength="1" id="c3" oninput="nextC(this,3)" onkeydown="prevC(event,3)">
+    <input type="text" maxlength="1" id="c4" oninput="nextC(this,4)" onkeydown="prevC(event,4)">
+    <input type="text" maxlength="1" id="c5" oninput="nextC(this,5)" onkeydown="prevC(event,5)">
+    <input type="text" maxlength="1" id="c6" oninput="nextC(this,6)" onkeydown="prevC(event,6)">
+  </div>
+  <button class="btn btn-primary" id="verifyBtn" onclick="doVerify()">Подтвердить</button>
+  <div class="error-msg" id="vErr"></div>
+  <p class="resend">Не получили? <a onclick="resend()">Отправить заново</a></p>
+</div>
+</div>
+</div>
+<script>
+function nextC(el,n){if(el.value.length===1&&n<6)document.getElementById('c'+(n+1)).focus()}
+function prevC(e,n){if(e.key==='Backspace'&&!e.target.value&&n>1)document.getElementById('c'+(n-1)).focus()}
+function getCode(){let c='';for(let i=1;i<=6;i++)c+=document.getElementById('c'+i).value;return c}
+async function doVerify(){
+  const code=getCode();const err=document.getElementById('vErr');err.style.display='none';
+  if(code.length!==6){err.textContent='Введите 6 цифр';err.style.display='block';return}
+  document.getElementById('verifyBtn').disabled=true;
+  try{
+    const r=await fetch('/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+    const d=await r.json();
+    if(d.error){err.textContent=d.error;err.style.display='block'}
+    else{window.location.href='/'}
+  }catch(e){err.textContent='Ошибка сети';err.style.display='block'}
+  document.getElementById('verifyBtn').disabled=false;
+}
+async function resend(){
+  await fetch('/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
+  alert('Код отправлен повторно');
+}
+</script>
+</body>
+</html>

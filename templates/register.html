@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fity AI — Регистрация</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="auth-wrap">
+<div class="auth-card">
+<div class="panel">
+  <h1>Регистрация</h1>
+  <p class="subtitle">Создайте аккаунт в Fity AI</p>
+  <input type="text" id="regName" placeholder="Ваше имя" autocomplete="name">
+  <input type="email" id="regEmail" placeholder="Email" autocomplete="email">
+  <button class="btn btn-primary" id="regBtn" onclick="doRegister()">Получить код</button>
+  <div class="error-msg" id="regErr"></div>
+  <div class="success-msg" id="regOk"></div>
+  <p class="switch">Уже есть аккаунт? <a href="/login">Войти</a></p>
+</div>
+</div>
+</div>
+<script>
+async function doRegister(){
+  const name=document.getElementById('regName').value.trim();
+  const email=document.getElementById('regEmail').value.trim();
+  const err=document.getElementById('regErr');
+  const ok=document.getElementById('regOk');
+  err.style.display='none';ok.style.display='none';
+  if(!name||name.length<2){err.textContent='Имя минимум 2 символа';err.style.display='block';return}
+  if(!email||!email.includes('@')){err.textContent='Некорректный email';err.style.display='block';return}
+  document.getElementById('regBtn').disabled=true;
+  try{
+    const r=await fetch('/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,name})});
+    const d=await r.json();
+    if(d.error){err.textContent=d.error;err.style.display='block'}
+    else{ok.textContent='Код отправлен! Проверьте почту';ok.style.display='block';setTimeout(()=>window.location.href='/verify',1500)}
+  }catch(e){err.textContent='Ошибка сети';err.style.display='block'}
+  document.getElementById('regBtn').disabled=false;
+}
+</script>
+</body>
+</html>

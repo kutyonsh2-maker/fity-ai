@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fity AI — Профиль</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.profile-wrap{max-width:500px;margin:100px auto 60px;padding:0 20px}
+.profile-card{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05);border-radius:20px;padding:40px;text-align:center}
+.profile-card h1{font-size:1.8rem;margin-bottom:4px;background:linear-gradient(135deg,#7c6cf0,#c084fc,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.profile-card .email-text{color:#555;font-size:.85rem;margin-bottom:30px}
+.avatar-area{margin-bottom:24px;position:relative;display:inline-block}
+.avatar-circle{width:100px;height:100px;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);display:flex;align-items:center;justify-content:center;font-size:2.5rem;color:#7c6cf0;cursor:pointer;transition:.3s;overflow:hidden}
+.avatar-circle:hover{border-color:#7c6cf0}
+.avatar-circle img{width:100%;height:100%;object-fit:cover}
+.avatar-overlay{position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:.3s;font-size:.7rem;color:#fff;font-weight:600;cursor:pointer}
+.avatar-area:hover .avatar-overlay{opacity:1}
+.profile-card input{margin-bottom:12px;text-align:center}
+.profile-card .btn{margin-top:8px}
+.stats{display:flex;gap:16px;justify-content:center;margin-top:24px}
+.stat-item{background:rgba(255,255,255,.03);border-radius:12px;padding:14px 20px;flex:1;text-align:center}
+.stat-item .val{font-size:1rem;font-weight:700;color:#a78bfa}
+.stat-item .lbl{font-size:.75rem;color:#555;margin-top:2px}
+</style>
+</head>
+<body>
+<nav>
+  <a class="logo" href="/">Fity AI</a>
+  <div class="nav-links">
+    <a href="/">Генератор</a>
+    <a href="/image">Изображение</a>
+    <a href="/gallery">Галерея</a>
+    <div class="nav-user" onclick="location.href='/profile'">
+      <div class="avatar-sm">{% if user.avatar %}<img src="{{user.avatar}}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">{% else %}{{user.name[0]|upper}}{% endif %}</div>
+      <span>{{user.name}}</span>
+    </div>
+  </div>
+</nav>
+
+<div class="profile-wrap">
+<div class="profile-card">
+  <div class="avatar-area" onclick="document.getElementById('avatarInput').click()">
+    <div class="avatar-circle" id="avatarView">
+      {% if user.avatar %}
+        <img src="{{user.avatar}}" alt="avatar">
+      {% else %}
+        {{user.name[0]|upper}}
+      {% endif %}
+    </div>
+    <div class="avatar-overlay">Изменить фото</div>
+    <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="uploadAvatar(this)">
+  </div>
+
+  <h1>{{user.name}}</h1>
+  <p class="email-text">{{user.email}}</p>
+
+  <label>Имя</label>
+  <input type="text" id="profileName" value="{{user.name}}">
+  <button class="btn btn-primary" onclick="saveProfile()">Сохранить</button>
+
+  <div class="error-msg" id="pErr"></div>
+  <div class="success-msg" id="pOk"></div>
+
+  <div class="stats">
+    <div class="stat-item"><div class="val">ID: {{user_id[:8]}}</div><div class="lbl">Ваш ID</div></div>
+  </div>
+
+  <p style="margin-top:24px"><a href="/logout" style="color:#f87171;font-size:.85rem">Выйти из аккаунта</a></p>
+</div>
+</div>
+
+<script>
+async function saveProfile(){
+  const name=document.getElementById('profileName').value.trim();
+  const err=document.getElementById('pErr');const ok=document.getElementById('pOk');
+  err.style.display='none';ok.style.display='none';
+  if(!name||name.length<2){err.textContent='Имя минимум 2 символа';err.style.display='block';return}
+  const r=await fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+  const d=await r.json();
+  if(d.error){err.textContent=d.error;err.style.display='block'}
+  else{ok.textContent='Имя обновлено!';ok.style.display='block'}
+}
+async function uploadAvatar(input){
+  if(!input.files[0])return;
+  const fd=new FormData();fd.append('avatar',input.files[0]);
+  const r=await fetch('/api/avatar',{method:'POST',body:fd});
+  const d=await r.json();
+  if(d.ok){
+    const view=document.getElementById('avatarView');
+    view.innerHTML='<img src="'+d.avatar+'?t='+Date.now()+'" alt="avatar">';
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fity AI — Генерация видео с помощью ИИ</title>
+<meta name="description" content="Fity AI — бесплатная генерация видео с помощью нейросетей. Text-to-Video и Image-to-Video.">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<nav>
+    <a href="/" class="logo">Fity AI</a>
+    <div class="nav-links">
+        <a href="/" class="active">Генератор</a>
+        <a href="/image">Изображение</a>
+        <a href="/gallery">Галерея</a>
+        {% if user %}
+        <div class="nav-user" onclick="location.href='/profile'">
+            <div class="avatar-sm">{% if user.avatar %}<img src="{{user.avatar}}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">{% else %}{{user.name[0]|upper}}{% endif %}</div>
+            <span>{{user.name}}</span>
+        </div>
+        {% else %}
+        <a href="/login" class="btn-nav">Войти</a>
+        {% endif %}
+    </div>
+</nav>
+
+<div class="hero">
+    <div class="hero-badge"><span class="dot"></span> AI-генерация видео нового поколения</div>
+    <h1>Создавай <span class="grad">видео</span> из текста и картинок с помощью ИИ</h1>
+    <p>Опиши сцену словами или загрузи изображение — нейросеть создаст реальное видео за пару минут. Бесплатно.</p>
+    <div class="hero-btns">
+        <button class="btn-lg btn-hero" onclick="document.getElementById('genSection').scrollIntoView({behavior:'smooth'})">Начать генерировать</button>
+        <a href="/gallery" class="btn-lg btn-ghost">Смотреть галерею</a>
+    </div>
+</div>
+
+<div class="features">
+    <h2>Как это работает</h2>
+    <p class="sub">Три простых шага до вашего AI-видео</p>
+    <div class="grid-3">
+        <div class="feature-card">
+            <div class="feature-icon" style="background:rgba(124,108,240,.12);color:#a78bfa">1</div>
+            <h3>Опиши сцену</h3>
+            <p>Напиши текстовый промпт на любом языке. Чем подробнее — тем лучше результат.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon" style="background:rgba(192,132,252,.12);color:#c084fc">2</div>
+            <h3>AI генерирует</h3>
+            <p>Нейросеть LTX-Video или CogVideoX создаёт видео на GPU-серверах Hugging Face.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon" style="background:rgba(244,114,182,.12);color:#f472b6">3</div>
+            <h3>Скачивай результат</h3>
+            <p>Готовое видео можно скачать, поделиться или добавить в галерею.</p>
+        </div>
+    </div>
+</div>
+
+<div class="features" style="padding-top:0">
+    <h2>Возможности</h2>
+    <p class="sub">Бесплатные AI-инструменты для создания видео</p>
+    <div class="grid-3">
+        <div class="feature-card">
+            <div class="feature-icon" style="background:rgba(124,108,240,.12);color:#a78bfa">&#9998;</div>
+            <h3>Text-to-Video</h3>
+            <p>Преврати текст в видео. Опиши что угодно — космос, животные, абстракция — AI создаст.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon" style="background:rgba(192,132,252,.12);color:#c084fc">&#9733;</div>
+            <h3>Image-to-Video</h3>
+            <p>Загрузи картинку и опиши движение. Фото оживёт в коротком видео.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon" style="background:rgba(244,114,182,.12);color:#f472b6">&#9776;</div>
+            <h3>Галерея</h3>
+            <p>Все сгенерированные видео в одном месте. Смотрей, вдохновляйся, делись.</p>
+        </div>
+    </div>
+</div>
+
+<div id="genSection" class="container">
+    <h1>Text-to-Video</h1>
+    <p class="subtitle">Опишите сцену — AI создаст реальное видео</p>
+
+    {% if quota %}
+    <div class="quota-bar" id="quotaBar">
+        <div class="quota-info">
+            <span class="quota-icon">&#9889;</span>
+            <span id="quotaText">GPU: {{ quota.remaining }}с / {{ quota.max }}с</span>
+            <span class="quota-gen">{{ quota.generations }} генераций сегодня</span>
+        </div>
+        <div class="quota-track">
+            <div class="quota-fill" id="quotaFill" style="width:{{ quota.percent }}%"></div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if not user %}
+    <div style="background:rgba(124,108,240,.08);border:1px solid rgba(124,108,240,.2);border-radius:14px;padding:16px 20px;margin-bottom:20px;text-align:center;display:flex;align-items:center;justify-content:center;gap:12px">
+        <span style="color:#a78bfa;font-size:.9rem">Войдите чтобы генерировать видео</span>
+        <a href="/register" style="background:linear-gradient(135deg,#7c6cf0,#a78bfa);color:#fff;padding:8px 20px;border-radius:8px;font-size:.85rem;font-weight:600">Регистрация</a>
+    </div>
+    {% endif %}
+
+    <div class="panel">
+        <label>Промпт (опиши что хочешь увидеть)</label>
+        <textarea id="prompt" rows="4" placeholder="Золотистый ретривер бежит по пляжу на закате, кинематографично, замедленная съёмка..."></textarea>
+        <div class="row">
+            <div><label>Длительность</label>
+                <select id="duration">
+                    <option>2 сек</option>
+                    <option selected>4 сек</option>
+                    <option>6 сек</option>
+                </select>
+            </div>
+        </div>
+        <button class="btn btn-primary" id="genBtn" onclick="generate()">Сгенерировать видео</button>
+        <div class="progress-bar" id="progress"><div class="fill" id="fill"></div></div>
+        <p class="status" id="status"></p>
+        <div class="result" id="result"><video id="video" controls></video></div>
+    </div>
+</div>
+
+<footer>
+    <div class="links">
+        <a href="/">Генератор</a>
+        <a href="/image">Изображение</a>
+        <a href="/gallery">Галерея</a>
+        {% if user %}<a href="/profile">Профиль</a>{% endif %}
+    </div>
+    <p>Fity AI &mdash; Бесплатная генерация видео с помощью ИИ</p>
+</footer>
+
+<script>
+function updateQuota(q){
+    if(!q)return;
+    document.getElementById('quotaFill').style.width=q.percent+'%';
+    document.getElementById('quotaText').textContent='GPU: '+q.remaining+'с / '+q.max+'с';
+    var bar=document.getElementById('quotaFill');
+    if(q.percent>80)bar.style.background='linear-gradient(90deg,#f87171,#fb923c)';
+    else if(q.percent>50)bar.style.background='linear-gradient(90deg,#fbbf24,#f59e0b)';
+    else bar.style.background='linear-gradient(90deg,#22c55e,#34d399)';
+}
+function generate(){
+    var p=document.getElementById('prompt').value.trim();
+    if(!p){alert('Введите промпт');return}
+    var btn=document.getElementById('genBtn');
+    btn.disabled=true;
+    document.getElementById('progress').style.display='block';
+    document.getElementById('status').style.display='block';
+    document.getElementById('status').style.color='#666';
+    var pct=0;
+    var iv=setInterval(function(){
+        pct+=Math.random()*3+0.5;
+        if(pct>92)pct=92;
+        document.getElementById('fill').style.width=pct+'%';
+        var m=['Подключение к AI модели...','Генерация кадров...','Это займёт 1-3 минуты...','Рендеринг видео...','Почти готово...'];
+        document.getElementById('status').textContent=m[Math.min(Math.floor(pct/20),m.length-1)];
+    },1000);
+    fetch('/api/generate-text',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({prompt:p,duration:document.getElementById('duration').value})
+    }).then(function(r){return r.json()}).then(function(d){
+        clearInterval(iv);document.getElementById('fill').style.width='100%';btn.disabled=false;
+        if(d.quota)updateQuota(d.quota);
+        if(d.video_url){document.getElementById('video').src=d.video_url;
+            document.getElementById('result').style.display='block';
+            document.getElementById('status').textContent='Готово!';
+            document.getElementById('status').style.color='#a78bfa';
+        }else{document.getElementById('status').textContent=d.error||'Ошибка';
+            document.getElementById('status').style.color='#f87171';
+        }
+    }).catch(function(e){clearInterval(iv);btn.disabled=false;
+        document.getElementById('status').textContent='Ошибка: '+e;
+        document.getElementById('status').style.color='#f87171';
+    });
+}
+</script>
+</body>
+</html>

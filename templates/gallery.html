@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fity AI — Галерея</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<nav>
+    <a href="/" class="logo">Fity AI</a>
+    <div class="nav-links">
+        <a href="/">Генератор</a>
+        <a href="/image">Изображение</a>
+        <a href="/gallery" class="active">Галерея</a>
+        {% if user %}
+        <div class="nav-user" onclick="location.href='/profile'">
+            <div class="avatar-sm">{% if user.avatar %}<img src="{{user.avatar}}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">{% else %}{{user.name[0]|upper}}{% endif %}</div>
+            <span>{{user.name}}</span>
+        </div>
+        {% else %}
+        <a href="/login" class="btn-nav">Войти</a>
+        {% endif %}
+    </div>
+</nav>
+<div class="container">
+    <h1>Галерея</h1>
+    <p class="subtitle">Все сгенерированные видео</p>
+    {% if items %}
+    <div class="gallery">
+        {% for item in items|reverse %}
+        <div class="gallery-item">
+            <video src="/uploads/{{ item.video }}" muted loop preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause();this.currentTime=0"></video>
+            <div class="meta">
+                <h4>{{ item.title }}</h4>
+                <p>{{ item.prompt[:80] }}</p>
+                <span class="tag">{{ item.type }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty">
+        <p style="font-size:2rem;margin-bottom:12px">&#128248;</p>
+        <p>Пока нет видео</p>
+        <a href="/" style="color:#a78bfa;margin-top:12px;display:inline-block">Сгенерируйте первое &rarr;</a>
+    </div>
+    {% endif %}
+</div>
+<footer>
+    <div class="links">
+        <a href="/">Генератор</a>
+        <a href="/image">Изображение</a>
+        <a href="/gallery">Галерея</a>
+    </div>
+    <p>Fity AI &mdash; Бесплатная генерация видео с помощью ИИ</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fity AI — Image-to-Video</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<nav>
+    <a href="/" class="logo">Fity AI</a>
+    <div class="nav-links">
+        <a href="/">Генератор</a>
+        <a href="/image" class="active">Изображение</a>
+        <a href="/gallery">Галерея</a>
+        {% if user %}
+        <div class="nav-user" onclick="location.href='/profile'">
+            <div class="avatar-sm">{% if user.avatar %}<img src="{{user.avatar}}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">{% else %}{{user.name[0]|upper}}{% endif %}</div>
+            <span>{{user.name}}</span>
+        </div>
+        {% else %}
+        <a href="/login" class="btn-nav">Войти</a>
+        {% endif %}
+    </div>
+</nav>
+<div class="container">
+    <h1>Image-to-Video</h1>
+    <p class="subtitle">Загрузите изображение + опишите движение</p>
+
+    {% if quota %}
+    <div class="quota-bar" id="quotaBar">
+        <div class="quota-info">
+            <span class="quota-icon">&#9889;</span>
+            <span id="quotaText">GPU: {{ quota.remaining }}с / {{ quota.max }}с</span>
+            <span class="quota-gen">{{ quota.generations }} генераций сегодня</span>
+        </div>
+        <div class="quota-track">
+            <div class="quota-fill" id="quotaFill" style="width:{{ quota.percent }}%"></div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if not user %}
+    <div style="background:rgba(124,108,240,.08);border:1px solid rgba(124,108,240,.2);border-radius:14px;padding:16px 20px;margin-bottom:20px;text-align:center;display:flex;align-items:center;justify-content:center;gap:12px">
+        <span style="color:#a78bfa;font-size:.9rem">Войдите чтобы генерировать видео</span>
+        <a href="/register" style="background:linear-gradient(135deg,#7c6cf0,#a78bfa);color:#fff;padding:8px 20px;border-radius:8px;font-size:.85rem;font-weight:600">Регистрация</a>
+    </div>
+    {% endif %}
+
+    <div class="panel">
+        <label>Изображение</label>
+        <div class="upload-zone" id="dropzone">
+            <div class="icon">+</div>
+            <p>Нажмите для выбора файла</p>
+            <input type="file" id="fileInput" accept="image/*">
+            <img class="preview" id="preview">
+        </div>
+        <label>Промпт (что делать с картинкой)</label>
+        <textarea id="imgPrompt" rows="3" placeholder="Персонаж начинает идти вперёд, камера медленно приближается..."></textarea>
+        <div class="row">
+            <div><label>Длительность</label>
+                <select id="imgDuration">
+                    <option>2 сек</option>
+                    <option selected>4 сек</option>
+                    <option>6 сек</option>
+                </select>
+            </div>
+        </div>
+        <button class="btn btn-primary" id="imgBtn" onclick="generate()">Сгенерировать видео</button>
+        <div class="progress-bar" id="progress2"><div class="fill" id="fill2"></div></div>
+        <p class="status" id="status2"></p>
+        <div class="result" id="result2"><video id="video2" controls></video></div>
+    </div>
+</div>
+<footer>
+    <div class="links">
+        <a href="/">Генератор</a>
+        <a href="/image">Изображение</a>
+        <a href="/gallery">Галерея</a>
+    </div>
+    <p>Fity AI &mdash; Бесплатная генерация видео с помощью ИИ</p>
+</footer>
+<script>
+function updateQuota(q){
+    if(!q)return;
+    document.getElementById('quotaFill').style.width=q.percent+'%';
+    document.getElementById('quotaText').textContent='GPU: '+q.remaining+'с / '+q.max+'с';
+    var bar=document.getElementById('quotaFill');
+    if(q.percent>80)bar.style.background='linear-gradient(90deg,#f87171,#fb923c)';
+    else if(q.percent>50)bar.style.background='linear-gradient(90deg,#fbbf24,#f59e0b)';
+    else bar.style.background='linear-gradient(90deg,#22c55e,#34d399)';
+}
+document.getElementById('fileInput').addEventListener('change',function(e){
+    var f=e.target.files[0];if(!f)return;
+    var r=new FileReader();
+    r.onload=function(ev){
+        document.getElementById('preview').src=ev.target.result;
+        document.getElementById('preview').style.display='block';
+        document.getElementById('dropzone').querySelector('.icon').style.display='none';
+        document.getElementById('dropzone').querySelector('p').style.display='none';
+    };r.readAsDataURL(f);
+});
+function generate(){
+    var file=document.getElementById('fileInput').files[0];
+    if(!file){alert('Загрузите изображение');return}
+    var prompt=document.getElementById('imgPrompt').value.trim();
+    if(!prompt){alert('Введите промпт');return}
+    var btn=document.getElementById('imgBtn');
+    btn.disabled=true;
+    document.getElementById('progress2').style.display='block';
+    document.getElementById('status2').style.display='block';
+    document.getElementById('status2').style.color='#666';
+    var pct=0;
+    var iv=setInterval(function(){
+        pct+=Math.random()*3+0.5;
+        if(pct>92)pct=92;
+        document.getElementById('fill2').style.width=pct+'%';
+        var m=['Подключение к AI...','Анализ изображения...','Это займёт 1-3 минуты...','Генерация видео...','Почти готово...'];
+        document.getElementById('status2').textContent=m[Math.min(Math.floor(pct/20),m.length-1)];
+    },1000);
+    var fd=new FormData();
+    fd.append('image',file);
+    fd.append('prompt',prompt);
+    fd.append('duration',document.getElementById('imgDuration').value);
+    fetch('/api/generate-image',{method:'POST',body:fd})
+    .then(function(r){return r.json()}).then(function(d){
+        clearInterval(iv);document.getElementById('fill2').style.width='100%';btn.disabled=false;
+        if(d.quota)updateQuota(d.quota);
+        if(d.video_url){document.getElementById('video2').src=d.video_url;
+            document.getElementById('result2').style.display='block';
+            document.getElementById('status2').textContent='Готово!';
+            document.getElementById('status2').style.color='#a78bfa';
+        }else{document.getElementById('status2').textContent=d.error||'Ошибка';
+            document.getElementById('status2').style.color='#f87171';
+        }
+    }).catch(function(e){clearInterval(iv);btn.disabled=false;
+        document.getElementById('status2').textContent='Ошибка: '+e;
+        document.getElementById('status2').style.color='#f87171';
+    });
+}
+</script>
+</body>
+</html>

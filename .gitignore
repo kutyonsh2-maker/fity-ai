@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+uploads/
+users.json
+codes.json
+gallery.json
+usage.json
+config.py
+cloudflared.exe
+tunnel.log
+tunnel_err.log
+*.log
+.env
+.claude/
+server_log.txt
+config.yml
+default.project.json
